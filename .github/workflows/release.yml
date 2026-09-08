@@ -17,9 +17,11 @@ permissions:
 
 jobs:
   # uppt/pr：push 到 main 时扫描 Conventional Commits，创建/更新 draft release PR
-  #（版本号 bump + CHANGELOG），供人工 review 后合并
+  #（版本号 bump + CHANGELOG），供人工 review 后合并。
+  # 跳过 merge commit 的 push：合并 release PR 产生的 merge 提交不带 feat/fix，
+  # uppt 不会开新 PR，没必要再跑一遍（避免每次发版多一次空转）
   open-pr:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Merge pull request')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

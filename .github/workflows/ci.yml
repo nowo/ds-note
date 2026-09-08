@@ -1,9 +1,10 @@
 name: CI
 
 on:
+  # 本项目为直推 main 开发（无人工功能分支 PR）；uppt 自动开的 release PR 内容≈main，
+  # 合并后仍会触发一次检查，故不需要 pull_request 触发，避免同一代码被查两次
   push:
     branches: [main]
-  pull_request:
 
 jobs:
   quality:

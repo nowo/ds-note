@@ -62,6 +62,9 @@ const styles = StyleSheet.create({
     },
     editor: {
         flex: 1,
+    },
+    // 标题/时间/标签区需要左右留白；富文本编辑器与工具栏则占满全宽
+    editorHeader: {
         paddingHorizontal: 16,
     },
     titleInput: {
@@ -327,26 +330,28 @@ export default function VaultNoteEditorScreen() {
                 style={[styles.editor, Platform.OS === 'android' && { paddingBottom: keyboardHeight }]}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-                <TextInput
-                    style={styles.titleInput}
-                    placeholder="标题"
-                    placeholderTextColor="#bbb"
-                    value={title}
-                    onChangeText={(t) => {
-                        setTitle(t)
-                        scheduleSave()
-                    }}
-                />
-                {note && (!isNew || createdId) && (
-                    <Text style={styles.meta}>
-                        创建于
-                        {' '}
-                        {formatDateTime(note.createdAt)}
-                        {' '}
-                        · 更新于
-                        {formatDateTime(note.updatedAt)}
-                    </Text>
-                )}
+                <View style={styles.editorHeader}>
+                    <TextInput
+                        style={styles.titleInput}
+                        placeholder="标题"
+                        placeholderTextColor="#bbb"
+                        value={title}
+                        onChangeText={(t) => {
+                            setTitle(t)
+                            scheduleSave()
+                        }}
+                    />
+                    {note && (!isNew || createdId) && (
+                        <Text style={styles.meta}>
+                            创建于
+                            {' '}
+                            {formatDateTime(note.createdAt)}
+                            {' '}
+                            · 更新于
+                            {formatDateTime(note.updatedAt)}
+                        </Text>
+                    )}
+                </View>
                 <NoteRichEditor
                     initialHtml={note?.content ?? ''}
                     onChangeHtml={(html) => {

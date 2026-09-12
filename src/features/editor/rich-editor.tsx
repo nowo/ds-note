@@ -10,9 +10,11 @@ const styles = StyleSheet.create({
     wrap: {
         flex: 1,
     },
+    // 左右留白由 RN 控制（与标题同一 16dp），避免 WebView 内 CSS px 与 dp 换算产生差异
     editor: {
         flex: 1,
         backgroundColor: '#fff',
+        marginHorizontal: 16,
     },
     // 外层负责背景铺满到屏幕底（含手势条区域），内层 RichToolbar 保持自身 44 高度
     toolbarWrap: {
@@ -64,7 +66,8 @@ const EDITOR_STYLE = {
     color: '#222',
     placeholderColor: '#bbb',
     caretColor: '#2f6fed',
-    contentCSSText: 'font-size: 16px; line-height: 1.7;',
+    // 左右留白交给外层 RN 的 marginHorizontal（与标题一致），这里只留上下间距
+    contentCSSText: 'font-size: 16px; line-height: 1.7; padding: 8px 0;',
 }
 
 interface NoteRichEditorProps {

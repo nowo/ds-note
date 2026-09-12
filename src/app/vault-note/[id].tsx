@@ -14,6 +14,8 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AppIcon } from '@/components/app-icon'
+import { htmlToPlainText } from '@/features/editor/html'
+import { NoteRichEditor } from '@/features/editor/rich-editor'
 import { exportTextFile } from '@/features/transfer/transfer'
 import {
     useCreateVaultNote,
@@ -23,6 +25,7 @@ import {
     useVaultNote,
 } from '@/features/vault/hooks'
 import { useVault } from '@/features/vault/store'
+import { useKeyboardHeight } from '@/utils/keyboard'
 import { goBackOr } from '@/utils/navigation'
 import { formatDateTime } from '@/utils/time'
 
@@ -131,6 +134,8 @@ export default function VaultNoteEditorScreen() {
     const update = useUpdateVaultNote()
     const remove = useDeleteVaultNote()
     const moveOut = useMoveVaultNoteToNormal()
+    // Android edge-to-edge 下键盘不缩小窗口，需手动留白避免底部内容被输入法遮挡
+    const keyboardHeight = useKeyboardHeight()
 
     const latestRef = useRef({ title: '', content: '' })
     latestRef.current = { title, content }
@@ -141,8 +146,9 @@ export default function VaultNoteEditorScreen() {
     const saveNow = useCallback(async () => {
         const { title, content } = latestRef.current
         if (isNew) {
-            // 全新加密笔记：标题内容都为空 → 不创建、不保存
-            if (title.trim().length === 0 && content.trim().length === 0) return
+            // 全新加密笔记：标题与正文都为空 → 不创建、不保存
+            // 正文为 HTML，空内容可能是 `<p></p>`，需转纯文本后判断
+            if (title.trim().length === 0 && htmlToPlainText(content).trim().length === 0) return
             if (!createdIdRef.current) {
                 // 创建中防并发：防抖保存与卸载保存可能同时触发
                 if (creatingRef.current) return
@@ -294,7 +300,7 @@ export default function VaultNoteEditorScreen() {
         = saveState === 'saving' ? '保存中…' : saveState === 'error' ? '保存失败' : '已保存'
 
     return (
-        <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <SafeAreaView style={styles.safe} edges={['top']}>
             <View style={styles.toolbar}>
                 <View style={styles.toolbarLeft}>
                     <Pressable onPress={() => goBackOr('/vault')} hitSlop={8} style={styles.toolbarButton}>
@@ -317,7 +323,10 @@ export default function VaultNoteEditorScreen() {
                 </View>
             </View>
 
-            <KeyboardAvoidingView style={styles.editor} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardAvoidingView
+                style={[styles.editor, Platform.OS === 'android' && { paddingBottom: keyboardHeight }]}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
                 <TextInput
                     style={styles.titleInput}
                     placeholder="标题"
@@ -338,17 +347,12 @@ export default function VaultNoteEditorScreen() {
                         {formatDateTime(note.updatedAt)}
                     </Text>
                 )}
-                <TextInput
-                    style={styles.contentInput}
-                    placeholder="开始输入内容…"
-                    placeholderTextColor="#bbb"
-                    value={content}
-                    onChangeText={(t) => {
-                        setContent(t)
+                <NoteRichEditor
+                    initialHtml={note?.content ?? ''}
+                    onChangeHtml={(html) => {
+                        setContent(html)
                         scheduleSave()
                     }}
-                    multiline
-                    textAlignVertical="top"
                 />
             </KeyboardAvoidingView>
         </SafeAreaView>

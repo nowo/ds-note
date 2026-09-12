@@ -8,6 +8,7 @@ import {
     Text,
     View,
 } from 'react-native'
+import { htmlToPlainText } from '@/features/editor/html'
 import { useNotes } from '@/features/notes/hooks'
 import { useMoveNoteToVault } from '../hooks'
 
@@ -147,7 +148,10 @@ export function NormalNotesPicker({ visible, onClose }: { visible: boolean, onCl
         }
     }
 
-    const available = (notes ?? []).filter(n => n.content.trim().length > 0 || n.title.trim().length > 0)
+    // 正文为富文本 HTML，需转纯文本判断是否有实际内容
+    const available = (notes ?? []).filter(
+        n => htmlToPlainText(n.content).trim().length > 0 || n.title.trim().length > 0,
+    )
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

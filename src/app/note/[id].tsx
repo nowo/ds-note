@@ -14,6 +14,8 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AppIcon } from '@/components/app-icon'
+import { htmlToPlainText } from '@/features/editor/html'
+import { NoteRichEditor } from '@/features/editor/rich-editor'
 import {
     useCreateNote,
     useDeleteNote,
@@ -23,6 +25,7 @@ import {
 import { TagPicker } from '@/features/tags/components/tag-picker'
 import { useNoteTagIds, useTags } from '@/features/tags/hooks'
 import { exportTextFile } from '@/features/transfer/transfer'
+import { useKeyboardHeight } from '@/utils/keyboard'
 import { goBackOr } from '@/utils/navigation'
 import { formatDateTime } from '@/utils/time'
 
@@ -106,13 +109,6 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: '#888',
     },
-    contentInput: {
-        flex: 1,
-        fontSize: 16,
-        lineHeight: 24,
-        color: '#222',
-        paddingVertical: 4,
-    },
     center: {
         flex: 1,
         alignItems: 'center',
@@ -165,6 +161,8 @@ export default function NoteEditorScreen() {
     const remove = useDeleteNote()
     const { data: allTags } = useTags()
     const { data: noteTagIds } = useNoteTagIds(dataId)
+    // Android edge-to-edge 下键盘不缩小窗口，需手动留白避免底部内容被输入法遮挡
+    const keyboardHeight = useKeyboardHeight()
 
     // 始终持有最新编辑内容的 ref，供防抖与卸载前保存读取
     const latestRef = useRef({ title: '', content: '' })
@@ -176,8 +174,9 @@ export default function NoteEditorScreen() {
     const saveNow = useCallback(async () => {
         const { title, content } = latestRef.current
         if (isNew) {
-            // 全新笔记：标题内容都为空 → 不创建、不保存
-            if (title.trim().length === 0 && content.trim().length === 0) return
+            // 全新笔记：标题与正文都为空 → 不创建、不保存
+            // 正文为 HTML，空内容可能是 `<p></p>`，需转纯文本后判断
+            if (title.trim().length === 0 && htmlToPlainText(content).trim().length === 0) return
             if (!createdIdRef.current) {
                 // 创建中防并发：防抖保存与卸载保存可能同时触发
                 if (creatingRef.current) return
@@ -304,7 +303,7 @@ export default function NoteEditorScreen() {
         = saveState === 'saving' ? '保存中…' : saveState === 'error' ? '保存失败' : '已保存'
 
     return (
-        <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <SafeAreaView style={styles.safe} edges={['top']}>
             <View style={styles.toolbar}>
                 <View style={styles.toolbarLeft}>
                     <Pressable onPress={() => goBackOr('/')} hitSlop={8} style={styles.toolbarButton}>
@@ -323,7 +322,7 @@ export default function NoteEditorScreen() {
             </View>
 
             <KeyboardAvoidingView
-                style={styles.editor}
+                style={[styles.editor, Platform.OS === 'android' && { paddingBottom: keyboardHeight }]}
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
                 <TextInput
@@ -361,17 +360,12 @@ export default function NoteEditorScreen() {
                         </Pressable>
                     </View>
                 )}
-                <TextInput
-                    style={styles.contentInput}
-                    placeholder="开始输入内容…"
-                    placeholderTextColor="#bbb"
-                    value={content}
-                    onChangeText={(t) => {
-                        setContent(t)
+                <NoteRichEditor
+                    initialHtml={note?.content ?? ''}
+                    onChangeHtml={(html) => {
+                        setContent(html)
                         scheduleSave()
                     }}
-                    multiline
-                    textAlignVertical="top"
                 />
             </KeyboardAvoidingView>
 

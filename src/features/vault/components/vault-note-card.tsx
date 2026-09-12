@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { htmlToPlainText } from '@/features/editor/html'
 import { formatRelativeTime } from '@/utils/time'
 
 const WS_RE = /\s+/g
@@ -49,7 +50,8 @@ interface Props {
 }
 
 export function VaultNoteCard({ title, content, updatedAt, onPress }: Props) {
-    const snippet = content.replace(WS_RE, ' ').trim()
+    // 解密后正文是富文本 HTML，摘要需转纯文本
+    const snippet = htmlToPlainText(content).replace(WS_RE, ' ').trim()
     return (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
             <View style={styles.header}>

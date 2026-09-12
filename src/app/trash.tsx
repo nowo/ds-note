@@ -2,6 +2,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View }
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AppHeader } from '@/components/app-header'
 import { AppIcon } from '@/components/app-icon'
+import { htmlToPlainText } from '@/features/editor/html'
 import {
     useEmptyTrash,
     usePurgeNote,
@@ -201,9 +202,9 @@ export default function TrashScreen() {
                                                 {item.deletedAt ? `删除于 ${formatDateTime(item.deletedAt)}` : ''}
                                             </Text>
                                         </View>
-                                        {item.content.trim().length > 0 && (
+                                        {htmlToPlainText(item.content).trim().length > 0 && (
                                             <Text style={styles.snippet} numberOfLines={2}>
-                                                {item.content.replace(WS_RE, ' ').trim()}
+                                                {htmlToPlainText(item.content).replace(WS_RE, ' ').trim()}
                                             </Text>
                                         )}
                                         <View style={styles.actions}>

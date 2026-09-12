@@ -1,8 +1,9 @@
 import type { Db } from '@/db/client'
 import type { NewNote } from '@/db/schema'
-import { and, desc, eq, isNotNull, isNull, like, or } from 'drizzle-orm'
+import { desc, eq, isNotNull, isNull } from 'drizzle-orm'
 import { randomUUID } from 'expo-crypto'
 import { notes } from '@/db/schema'
+import { htmlToPlainText } from '@/features/editor/html'
 
 /** 普通笔记列表（按更新时间倒序，排除软删除） */
 export async function listActiveNotes(db: Db) {
@@ -82,16 +83,21 @@ export async function emptyTrash(db: Db) {
 
 // ---------- 搜索 ----------
 
-/** 标题或内容 LIKE 搜索（排除回收站），按更新时间倒序 */
+/**
+ * 标题或内容搜索（排除回收站），按更新时间倒序。
+ * 正文以富文本 HTML 存储，直接在 SQL 里 LIKE 会命中标签名（如搜 "p" 命中 `<p>`），
+ * 因此这里取出候选后在 JS 中转纯文本再匹配（本地数据量小，无性能问题）。
+ */
 export async function searchNotes(db: Db, q: string) {
-    const pattern = `%${q}%`
-    return db
+    const rows = await db
         .select()
         .from(notes)
-        .where(and(
-            isNull(notes.deletedAt),
-            or(like(notes.title, pattern), like(notes.content, pattern)),
-        ))
+        .where(isNull(notes.deletedAt))
         .orderBy(desc(notes.updatedAt))
         .all()
+    const needle = q.toLowerCase()
+    return rows.filter(row =>
+        row.title.toLowerCase().includes(needle)
+        || htmlToPlainText(row.content).toLowerCase().includes(needle),
+    )
 }

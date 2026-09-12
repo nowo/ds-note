@@ -1,5 +1,6 @@
 import type { Note } from '@/db/schema'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { htmlToPlainText } from '@/features/editor/html'
 import { formatRelativeTime } from '@/utils/time'
 
 const WS_RE = /\s+/g
@@ -48,7 +49,8 @@ interface Props {
 }
 
 export function NoteCard({ note, onPress }: Props) {
-    const snippet = note.content.replace(WS_RE, ' ').trim()
+    // 正文为富文本 HTML，摘要显示需转纯文本（避免露出标签）
+    const snippet = htmlToPlainText(note.content).replace(WS_RE, ' ').trim()
     return (
         <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
             <View style={styles.header}>

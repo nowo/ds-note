@@ -76,3 +76,24 @@ export async function deleteDeviceKek(): Promise<void> {
     cachedKek = null
     await SecureStore.deleteItemAsync(KEK_DEVICE_KEY)
 }
+
+/**
+ * 全新初始化时重建设备 KEK（解决"清除数据/重装后首次解锁弹两次认证"）。
+ *
+ * Android 的 Keystore 条目不会被"清除数据"清理，可能残留旧条目（带"需要认证"配置）。
+ * 直接读取残留条目会被系统强制认证一次（无自定义文字），与 authenticateDevice 形成
+ * 双弹窗。删除不需要认证，因此这里先删再写，保证新条目从创建起就无认证要求。
+ * 仅可用于"全新初始化"（尚无 wrapped_mk_device 依赖旧 KEK 时），否则会导致旧密文无法解密。
+ */
+export async function resetDeviceKek(): Promise<Uint8Array> {
+    cachedKek = null
+    try {
+        await SecureStore.deleteItemAsync(KEK_DEVICE_KEY)
+    } catch {
+        // 无残留条目时删除可能报错，忽略即可
+    }
+    const kek = getRandomBytes(KEY_LEN)
+    await SecureStore.setItemAsync(KEK_DEVICE_KEY, toBase64(kek))
+    cachedKek = kek
+    return kek
+}

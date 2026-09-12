@@ -25,6 +25,7 @@ import {
     authenticateDevice,
     canUseDeviceAuth,
     getOrCreateDeviceKek,
+    resetDeviceKek,
 } from './keychain'
 
 export type VaultMode = 'device' | 'password' | 'both'
@@ -100,7 +101,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     const setupDeviceOnly = useCallback(async () => {
         setError(null)
         const newMk = generateMasterKey()
-        const kek = await getOrCreateDeviceKek()
+        // 全新初始化：重建设备 KEK（清理 Keystore 可能残留的旧条目，避免首次解锁多弹一次认证）
+        const kek = await resetDeviceKek()
         await setMeta(db, 'mode', 'device')
         await setMeta(db, 'wrapped_mk_device', wrapKey(kek, newMk))
         setMode('device')
@@ -119,7 +121,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
             await setMeta(db, 'kdf_iters', String(iters))
             await setMeta(db, 'wrapped_mk_password', wrapKey(kek, newMk))
             if (enableDeviceRecovery) {
-                const deviceKek = await getOrCreateDeviceKek()
+                // 全新初始化（此时尚无 wrapped_mk_device 依赖）：重建设备 KEK，避免首次解锁多弹一次认证
+                const deviceKek = await resetDeviceKek()
                 await setMeta(db, 'wrapped_mk_device', wrapKey(deviceKek, newMk))
                 await setMeta(db, 'mode', 'both')
                 setMode('both')

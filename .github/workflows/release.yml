@@ -57,7 +57,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # v4 修复了 v3 的 `sdkmanager tools` 问题（新版 cmdline-tools 已移除 tools 包，
+      # 旧版会报 Failed to find package 'tools'）
+      - uses: android-actions/setup-android@v4
 
       # NDK 缓存：reanimated/worklets 的原生编译需要 NDK（每次全新 runner 重下要 10-20 分钟）
       - name: Cache NDK

@@ -88,27 +88,31 @@ jobs:
       - name: 生成原生工程（expo prebuild）
         run: npx expo prebuild --platform android --non-interactive
 
+      # React Native Gradle 插件在 settings 里声明了 foojay-resolver-convention（缺 JDK 工具链时
+      # 自动下载 JDK），它只发布在 Gradle 插件门户，CI 里持续解析失败。这里用 setup-java 安装的
+      # JDK 17，不需要自动下载工具链，直接移除该插件声明，构建不再依赖插件门户。
+      - name: 移除 foojay 工具链插件依赖
+        run: |
+          set -e
+          FILES=$(find node_modules -path '*/@react-native/gradle-plugin/settings.gradle.kts')
+          echo "$FILES"
+          if [ -z "$FILES" ]; then
+            echo "未找到 @react-native/gradle-plugin/settings.gradle.kts" >&2
+            exit 1
+          fi
+          for f in $FILES; do
+            sed -i '/foojay-resolver-convention/d' "$f"
+            if grep -q 'foojay' "$f"; then
+              echo "移除失败: $f" >&2
+              exit 1
+            fi
+            echo "已移除: $f"
+          done
+
       - name: 构建 Release APK（跳过 lint，提升内存）
         env:
           GRADLE_OPTS: -Xmx4g
-        run: |
-          set -e
-          # foojay-resolver-convention 等插件偶尔从 Gradle 插件门户拉取失败（网络抖动），
-          # 调大仓库重试参数并整体重试构建，避免偶发失败
-          grep -q '^org.gradle.internal.repository.max.retries=' android/gradle.properties 2>/dev/null \
-            || echo 'org.gradle.internal.repository.max.retries=5' >> android/gradle.properties
-          grep -q '^org.gradle.internal.repository.initial.backoff=' android/gradle.properties 2>/dev/null \
-            || echo 'org.gradle.internal.repository.initial.backoff=1000' >> android/gradle.properties
-          for attempt in 1 2 3; do
-            echo "==> gradle 构建第 $attempt 次尝试"
-            if (cd android && ./gradlew assembleRelease -x lint -x lintVitalRelease -Dorg.gradle.jvmargs=-Xmx4096m --no-daemon); then
-              exit 0
-            fi
-            echo "==> 第 $attempt 次构建失败，稍后重试"
-            sleep 20
-          done
-          echo "构建连续失败" >&2
-          exit 1
+        run: cd android && ./gradlew assembleRelease -x lint -x lintVitalRelease -Dorg.gradle.jvmargs=-Xmx4096m --no-daemon
 
       # 幂等发布：tag 已有 release（uppt 或上次构建留下的）→ 只上传/覆盖 APK asset；
       # 没有 release → 才创建。保证一个 tag 只有一个 release，重复运行不产生"两遍"
